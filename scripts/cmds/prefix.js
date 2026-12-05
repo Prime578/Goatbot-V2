@@ -1,88 +1,78 @@
 const fs = require("fs-extra");
 const { utils } = global;
 
-const TEXT_EFFECTS = [
-	"love", "gift_wrap", "celebration", "fire", "halloween",
-	"nom_nom_dash", "new_years", "valentines_day", "anti_valentines"
-];
-
-function randomTextEffect() {
-	return TEXT_EFFECTS[Math.floor(Math.random() * TEXT_EFFECTS.length)];
-}
-
 module.exports = {
 	config: {
 		name: "prefix",
-		version: "1.4",
-		author: "NTKhang",
+		version: "1.6",
+		author: "Mueid Mursalin Rifat",
 		countDown: 5,
 		role: 0,
-		description: "Thay đổi dấu lệnh của bot trong box chat của bạn hoặc cả hệ thống bot (chỉ admin bot)",
-		category: "config",
+		description: "ᴄʜᴀɴɢᴇ ᴛʜᴇ ʙᴏᴛ'ꜱ ᴘʀᴇꜰɪx ɪɴ ʏᴏᴜʀ ᴄʜᴀᴛ ᴏʀ ɢʟᴏʙᴀʟʟʏ (ᴀᴅᴍɪɴ ᴏɴʟʏ)",
+		category: "ᴄᴏɴꜰɪɢ",
 		guide: {
-			vi: "   {pn} <new prefix>: thay đổi prefix mới trong box chat của bạn"
-				+ "\n   Ví dụ:"
-				+ "\n    {pn} #"
-				+ "\n\n   {pn} <new prefix> -g: thay đổi prefix mới trong hệ thống bot (chỉ admin bot)"
-				+ "\n   Ví dụ:"
-				+ "\n    {pn} # -g"
-				+ "\n\n   {pn} reset: thay đổi prefix trong box chat của bạn về mặc định",
-			en: "   {pn} <new prefix>: change new prefix in your box chat"
-				+ "\n   Example:"
-				+ "\n    {pn} #"
-				+ "\n\n   {pn} <new prefix> -g: change new prefix in system bot (only admin bot)"
-				+ "\n   Example:"
-				+ "\n    {pn} # -g"
-				+ "\n\n   {pn} reset: change prefix in your box chat to default"
+			en:
+				"🔸 {pn} <ɴᴇᴡ ᴘʀᴇꜰɪx>\n" +
+				"   ╰─ ᴄʜᴀɴɢᴇ ᴘʀᴇꜰɪx ꜰᴏʀ ʏᴏᴜʀ ɢʀᴏᴜᴘ\n" +
+				"   ┗─ ᴇxᴀᴍᴘʟᴇ: {pn} #\n\n" +
+				"🔸 {pn} <ɴᴇᴡ ᴘʀᴇꜰɪx> -ɢ\n" +
+				"   ╰─ ᴄʜᴀɴɢᴇ ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx (ᴀᴅᴍɪɴ ᴏɴʟʏ)\n" +
+				"   ┗─ ᴇxᴀᴍᴘʟᴇ: {pn} ! -ɢ\n\n" +
+				"🔸 {pn} ʀᴇꜱᴇᴛ\n" +
+				"   ╰─ ʀᴇꜱᴇᴛ ʏᴏᴜʀ ɢʀᴏᴜᴘ ᴘʀᴇꜰɪx ᴛᴏ ᴅᴇꜰᴀᴜʟᴛ"
 		}
 	},
 
 	langs: {
-		vi: {
-			reset: "Đã reset prefix của bạn về mặc định: %1",
-			onlyAdmin: "Chỉ admin mới có thể thay đổi prefix hệ thống bot",
-			confirmGlobal: "Vui lòng thả cảm xúc bất kỳ vào tin nhắn này để xác nhận thay đổi prefix của toàn bộ hệ thống bot",
-			confirmThisThread: "Vui lòng thả cảm xúc bất kỳ vào tin nhắn này để xác nhận thay đổi prefix trong nhóm chat của bạn",
-			successGlobal: "Đã thay đổi prefix hệ thống bot thành: %1",
-			successThisThread: "Đã thay đổi prefix trong nhóm chat của bạn thành: %1",
-			myPrefix: "🌐 Prefix của hệ thống: %1\n🛸 Prefix của nhóm bạn: %2"
-		},
 		en: {
-			reset: "Your prefix has been reset to default: %1",
-			onlyAdmin: "Only admin can change prefix of system bot",
-			confirmGlobal: "Please react to this message to confirm change prefix of system bot",
-			confirmThisThread: "Please react to this message to confirm change prefix in your box chat",
-			successGlobal: "Changed prefix of system bot to: %1",
-			successThisThread: "Changed prefix in your box chat to: %1",
-			myPrefix: "🌐 System prefix: %1\n🛸 Your box chat prefix: %2"
+			reset: "✅ ʏᴏᴜʀ ᴘʀᴇꜰɪx ʜᴀꜱ ʙᴇᴇɴ ʀᴇꜱᴇᴛ ᴛᴏ ᴛʜᴇ ᴅᴇꜰᴀᴜʟᴛ: %1",
+			onlyAdmin: "⚠️ ᴏɴʟʏ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴄᴀɴ ᴄʜᴀɴɢᴇ ᴛʜᴇ ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx",
+			confirmGlobal: "⚠️ ᴘʟᴇᴀꜱᴇ ʀᴇᴀᴄᴛ ᴛᴏ ᴛʜɪꜱ ᴍᴇꜱꜱᴀɢᴇ ᴛᴏ ᴄᴏɴꜰɪʀᴍ ᴄʜᴀɴɢɪɴɢ ᴛʜᴇ *ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx* ᴛᴏ: %1",
+			confirmThisThread: "⚠️ ᴘʟᴇᴀꜱᴇ ʀᴇᴀᴄᴛ ᴛᴏ ᴛʜɪꜱ ᴍᴇꜱꜱᴀɢᴇ ᴛᴏ ᴄᴏɴꜰɪʀᴍ ᴄʜᴀɴɢɪɴɢ ᴛʜᴇ *ɢʀᴏᴜᴘ ᴘʀᴇꜰɪx* ᴛᴏ: %1",
+			successGlobal: "✅ ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ᴄʜᴀɴɢᴇᴅ ᴛᴏ: %1",
+			successThisThread: "✅ ɢʀᴏᴜᴘ ᴘʀᴇꜰɪx ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ᴄʜᴀɴɢᴇᴅ ᴛᴏ: %1",
+			myPrefix:
+				"📊 ᴘʀᴇꜰɪx ɪɴꜰᴏʀᴍᴀᴛɪᴏɴ\n" +
+				"├─ 🌐 ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx: `%1`\n" +
+				"└─ 🛸 ɢʀᴏᴜᴘ ᴘʀᴇꜰɪx: `%2`\n\n" +
+				"🔗 ʟɪɴᴋꜱ & ꜱᴜᴘᴘᴏʀᴛ\n" +
+				"├─ ✅ ᴜꜱᴇ `.supportgc` ᴛᴏ ᴊᴏɪɴ ᴛʜᴇ ᴏꜰꜰɪᴄɪᴀʟ ꜱᴜᴘᴘᴏʀᴛ ɢʀᴏᴜᴘ\n" +
+				"└─ 🎀 ᴄᴏɴɴᴇᴄᴛ ᴡɪᴛʜ ᴛʜᴇ ᴅᴇᴠᴇʟᴏᴘᴇʀ: https://www.facebook.com/mueid.mursalin.rifat1"
 		}
 	},
 
 	onStart: async function ({ message, role, args, commandName, event, threadsData, getLang }) {
-		if (!args[0])
-			return message.SyntaxError();
+		if (!args[0]) return message.SyntaxError();
 
-		if (args[0] == 'reset') {
+		if (args[0].toLowerCase() === "reset") {
 			await threadsData.set(event.threadID, null, "data.prefix");
-			return message.reply({ body: getLang("reset", global.GoatBot.config.prefix), effect: randomTextEffect() });
+			console.log(`🔄 ᴘʀᴇꜰɪx ʀᴇꜱᴇᴛ ɪɴ ᴛʜʀᴇᴀᴅ ${event.threadID}`);
+			return message.reply(getLang("reset", global.GoatBot.config.prefix));
 		}
 
 		const newPrefix = args[0];
+		const setGlobal = args[1]?.toLowerCase() === "-ɢ" || args[1]?.toLowerCase() === "-g";
+
+		if (setGlobal && role < 2) {
+			console.log(`🚫 ᴜɴᴀᴜᴛʜᴏʀɪᴢᴇᴅ ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx ᴄʜᴀɴɢᴇ ᴀᴛᴛᴇᴍᴘᴛ ʙʏ ${event.senderID}`);
+			return message.reply(getLang("onlyAdmin"));
+		}
+
+		const confirmationMsg = setGlobal
+			? getLang("confirmGlobal", newPrefix)
+			: getLang("confirmThisThread", newPrefix);
+
 		const formSet = {
 			commandName,
 			author: event.senderID,
-			newPrefix
+			newPrefix,
+			setGlobal
 		};
 
-		if (args[1] === "-g")
-			if (role < 2)
-				return message.reply({ body: getLang("onlyAdmin"), effect: randomTextEffect() });
-			else
-				formSet.setGlobal = true;
-		else
-			formSet.setGlobal = false;
+		console.log(`🔧 ᴘʀᴇꜰɪx ᴄʜᴀɴɢᴇ ʀᴇQᴜᴇꜱᴛ: ${newPrefix} (${setGlobal ? 'ɢʟᴏʙᴀʟ' : 'ɢʀᴏᴜᴘ'}) ʙʏ ${event.senderID}`);
 
-		return message.reply({ body: args[1] === "-g" ? getLang("confirmGlobal") : getLang("confirmThisThread"), effect: randomTextEffect() }, (err, info) => {
+		return message.reply(confirmationMsg, (err, info) => {
+			if (err) return;
 			formSet.messageID = info.messageID;
 			global.GoatBot.onReaction.set(info.messageID, formSet);
 		});
@@ -90,23 +80,27 @@ module.exports = {
 
 	onReaction: async function ({ message, threadsData, event, Reaction, getLang }) {
 		const { author, newPrefix, setGlobal } = Reaction;
-		if (event.userID !== author)
-			return;
+		if (event.userID !== author) return;
+
 		if (setGlobal) {
 			global.GoatBot.config.prefix = newPrefix;
 			fs.writeFileSync(global.client.dirConfig, JSON.stringify(global.GoatBot.config, null, 2));
-			return message.reply({ body: getLang("successGlobal", newPrefix), effect: randomTextEffect() });
-		}
-		else {
+			console.log(`🌐 ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx ᴄʜᴀɴɢᴇᴅ ᴛᴏ: ${newPrefix} ʙʏ ${author}`);
+			return message.reply(getLang("successGlobal", newPrefix));
+		} else {
 			await threadsData.set(event.threadID, newPrefix, "data.prefix");
-			return message.reply({ body: getLang("successThisThread", newPrefix), effect: randomTextEffect() });
+			console.log(`🛸 ɢʀᴏᴜᴘ ᴘʀᴇꜰɪx ᴄʜᴀɴɢᴇᴅ ᴛᴏ: ${newPrefix} ɪɴ ᴛʜʀᴇᴀᴅ ${event.threadID} ʙʏ ${author}`);
+			return message.reply(getLang("successThisThread", newPrefix));
 		}
 	},
 
 	onChat: async function ({ event, message, getLang }) {
-		if (event.body && event.body.toLowerCase() === "prefix")
-			return () => {
-				return message.reply({ body: getLang("myPrefix", global.GoatBot.config.prefix, utils.getPrefix(event.threadID)), effect: randomTextEffect() });
-			};
+		if (event.body && event.body.toLowerCase() === "prefix") {
+			const threadPrefix = utils.getPrefix(event.threadID);
+			console.log(`ℹ️ ᴘʀᴇꜰɪx ɪɴꜰᴏ ʀᴇQᴜᴇꜱᴛᴇᴅ ɪɴ ᴛʜʀᴇᴀᴅ ${event.threadID}`);
+			return () => message.reply(
+				getLang("myPrefix", global.GoatBot.config.prefix, threadPrefix)
+			);
+		}
 	}
 };
