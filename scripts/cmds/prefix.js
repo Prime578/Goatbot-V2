@@ -1,106 +1,127 @@
-const fs = require("fs-extra");
+ const fs = require("fs-extra");
+const path = require("path");
+const https = require("https");
 const { utils } = global;
 
 module.exports = {
-	config: {
-		name: "prefix",
-		version: "1.6",
-		author: "Mueid Mursalin Rifat",
-		countDown: 5,
-		role: 0,
-		description: "ᴄʜᴀɴɢᴇ ᴛʜᴇ ʙᴏᴛ'ꜱ ᴘʀᴇꜰɪx ɪɴ ʏᴏᴜʀ ᴄʜᴀᴛ ᴏʀ ɢʟᴏʙᴀʟʟʏ (ᴀᴅᴍɪɴ ᴏɴʟʏ)",
-		category: "ᴄᴏɴꜰɪɢ",
-		guide: {
-			en:
-				"🔸 {pn} <ɴᴇᴡ ᴘʀᴇꜰɪx>\n" +
-				"   ╰─ ᴄʜᴀɴɢᴇ ᴘʀᴇꜰɪx ꜰᴏʀ ʏᴏᴜʀ ɢʀᴏᴜᴘ\n" +
-				"   ┗─ ᴇxᴀᴍᴘʟᴇ: {pn} #\n\n" +
-				"🔸 {pn} <ɴᴇᴡ ᴘʀᴇꜰɪx> -ɢ\n" +
-				"   ╰─ ᴄʜᴀɴɢᴇ ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx (ᴀᴅᴍɪɴ ᴏɴʟʏ)\n" +
-				"   ┗─ ᴇxᴀᴍᴘʟᴇ: {pn} ! -ɢ\n\n" +
-				"🔸 {pn} ʀᴇꜱᴇᴛ\n" +
-				"   ╰─ ʀᴇꜱᴇᴛ ʏᴏᴜʀ ɢʀᴏᴜᴘ ᴘʀᴇꜰɪx ᴛᴏ ᴅᴇꜰᴀᴜʟᴛ"
-		}
-	},
+  config: {
+    name: "prefix",
+    version: "1.7", 
+    author: "Ry Samir",
+    countDown: 5,
+    role: 0,
+    description: "Change the bot's prefix or show current prefix.",
+    category: "system",
+    guide: {
+      en: "{pn} <new prefix> : change prefix in this chat\n" +
+          "{pn} <new prefix> -g : change global prefix (admin only)\n" +
+          "{pn} reset : reset to default\n" +
+          "Just type \"prefix\""
+    }
+  },
 
-	langs: {
-		en: {
-			reset: "✅ ʏᴏᴜʀ ᴘʀᴇꜰɪx ʜᴀꜱ ʙᴇᴇɴ ʀᴇꜱᴇᴛ ᴛᴏ ᴛʜᴇ ᴅᴇꜰᴀᴜʟᴛ: %1",
-			onlyAdmin: "⚠️ ᴏɴʟʏ ʙᴏᴛ ᴀᴅᴍɪɴꜱ ᴄᴀɴ ᴄʜᴀɴɢᴇ ᴛʜᴇ ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx",
-			confirmGlobal: "⚠️ ᴘʟᴇᴀꜱᴇ ʀᴇᴀᴄᴛ ᴛᴏ ᴛʜɪꜱ ᴍᴇꜱꜱᴀɢᴇ ᴛᴏ ᴄᴏɴꜰɪʀᴍ ᴄʜᴀɴɢɪɴɢ ᴛʜᴇ *ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx* ᴛᴏ: %1",
-			confirmThisThread: "⚠️ ᴘʟᴇᴀꜱᴇ ʀᴇᴀᴄᴛ ᴛᴏ ᴛʜɪꜱ ᴍᴇꜱꜱᴀɢᴇ ᴛᴏ ᴄᴏɴꜰɪʀᴍ ᴄʜᴀɴɢɪɴɢ ᴛʜᴇ *ɢʀᴏᴜᴘ ᴘʀᴇꜰɪx* ᴛᴏ: %1",
-			successGlobal: "✅ ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ᴄʜᴀɴɢᴇᴅ ᴛᴏ: %1",
-			successThisThread: "✅ ɢʀᴏᴜᴘ ᴘʀᴇꜰɪx ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ᴄʜᴀɴɢᴇᴅ ᴛᴏ: %1",
-			myPrefix:
-				"📊 ᴘʀᴇꜰɪx ɪɴꜰᴏʀᴍᴀᴛɪᴏɴ\n" +
-				"├─ 🌐 ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx: `%1`\n" +
-				"└─ 🛸 ɢʀᴏᴜᴘ ᴘʀᴇꜰɪx: `%2`\n\n" +
-				"🔗 ʟɪɴᴋꜱ & ꜱᴜᴘᴘᴏʀᴛ\n" +
-				"├─ ✅ ᴜꜱᴇ `.supportgc` ᴛᴏ ᴊᴏɪɴ ᴛʜᴇ ᴏꜰꜰɪᴄɪᴀʟ ꜱᴜᴘᴘᴏʀᴛ ɢʀᴏᴜᴘ\n" +
-				"└─ 🎀 ᴄᴏɴɴᴇᴄᴛ ᴡɪᴛʜ ᴛʜᴇ ᴅᴇᴠᴇʟᴏᴘᴇʀ: https://www.facebook.com/mueid.mursalin.rifat1"
-		}
-	},
+  langs: {
+    en: {
+      reset: "✨ ʏᴏᴜʀ ᴘʀᴇғɪx ʀᴇsᴇᴛ ᴛᴏ ᴅᴇғᴀᴜʟᴛ: %1",
+      onlyAdmin: "❌ ᴏɴʟʏ ᴀᴅᴍɪɴ ᴄᴀɴ ᴄʜᴀɴɢᴇ ᴛʜᴇ sʏsᴛᴇᴍ ᴘʀᴇғɪx",
+      confirmGlobal: "🪶 ᴘʟᴇᴀsᴇ ʀᴇᴀᴄᴛ ᴛᴏ ᴛʜɪs ᴍᴇssᴀɢᴇ ᴛᴏ ᴄᴏɴғɪʀᴍ sʏsᴛᴇᴍ ᴘʀᴇғɪx ᴄʜᴀɴɢᴇ",
+      confirmThisThread: "🪶 ᴘʟᴇᴀsᴇ ʀᴇᴀᴄᴛ ᴛᴏ ᴛʜɪs ᴍᴇssᴀɢᴇ ᴛᴏ ᴄᴏɴғɪʀᴍ ᴄʜᴀɴɢᴇ ɪɴ ᴛʜɪs ᴄʜᴀᴛ",
+      successGlobal: "✅ ᴄʜᴀɴɢᴇᴅ sʏsᴛᴇᴍ ᴘʀᴇғɪx ᴛᴏ: %1\n🔄 Please restart the bot to apply globally.",
+      successThisThread: "✅ ᴄʜᴀɴɢᴇᴅ ᴘʀᴇғɪx ɪɴ ᴛʜɪs ᴄʜᴀᴛ ᴛᴏ: %1",
+      myPrefix: "✨⋆⁺₊⋆ ────────── ୨✨\n\n" +
+                "🌸𝐀𝐒𝐒𝐀𝐋𝐀𝐌𝐔𝐀𝐋𝐀𝐈𝐊𝐔𝐌🦋\n" +
+                "✨𝐇𝐞𝐥𝐥𝐨  %1  I'm  %4 at your service 🫡\n" +
+                " ╰┈➤ \n 📌 𝐏𝐑𝐄𝐅𝐈𝐗 𝐈𝐍𝐅𝐎𝐑𝐌𝐀𝐓𝐈𝐎𝐍\n" +
+                " ╰┈➤🌐 Global:  %2\n" +
+                " ➥ 💬 This Chat:  %3\n\n"+
+                "〔 🎀 𝐎𝐰𝐧𝐞𝐫 : —͞Ry Samir 😈 〕\n\n" +
+                "╰──────────────⧕"
+    }
+  },
 
-	onStart: async function ({ message, role, args, commandName, event, threadsData, getLang }) {
-		if (!args[0]) return message.SyntaxError();
+  onStart: async function({ message, role, args, commandName, event, threadsData, getLang, api }) {
+    if (!args[0]) return message.SyntaxError();
 
-		if (args[0].toLowerCase() === "reset") {
-			await threadsData.set(event.threadID, null, "data.prefix");
-			console.log(`🔄 ᴘʀᴇꜰɪx ʀᴇꜱᴇᴛ ɪɴ ᴛʜʀᴇᴀᴅ ${event.threadID}`);
-			return message.reply(getLang("reset", global.GoatBot.config.prefix));
-		}
+    if (args[0] === 'reset') {
+      await threadsData.set(event.threadID, null, "data.prefix");
+      return message.reply(getLang("reset", global.GoatBot.config.prefix));
+    }
 
-		const newPrefix = args[0];
-		const setGlobal = args[1]?.toLowerCase() === "-ɢ" || args[1]?.toLowerCase() === "-g";
+    const newPrefix = args[0];
+    const formSet = {
+      commandName,
+      author: event.senderID,
+      newPrefix,
+      setGlobal: args[1] === "-g"
+    };
 
-		if (setGlobal && role < 2) {
-			console.log(`🚫 ᴜɴᴀᴜᴛʜᴏʀɪᴢᴇᴅ ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx ᴄʜᴀɴɢᴇ ᴀᴛᴛᴇᴍᴘᴛ ʙʏ ${event.senderID}`);
-			return message.reply(getLang("onlyAdmin"));
-		}
+    if (formSet.setGlobal && role < 2) return message.reply(getLang("onlyAdmin"));
 
-		const confirmationMsg = setGlobal
-			? getLang("confirmGlobal", newPrefix)
-			: getLang("confirmThisThread", newPrefix);
+    return message.reply(
+      formSet.setGlobal ? getLang("confirmGlobal") : getLang("confirmThisThread"),
+      (err, info) => {
+        if (err) return;
+        global.GoatBot.onReaction.set(info.messageID, formSet);
+      }
+    );
+  },
 
-		const formSet = {
-			commandName,
-			author: event.senderID,
-			newPrefix,
-			setGlobal
-		};
+  onReaction: async function({ message, threadsData, event, Reaction, getLang }) {
+    const { author, newPrefix, setGlobal } = Reaction;
+    if (event.userID !== author) return;
 
-		console.log(`🔧 ᴘʀᴇꜰɪx ᴄʜᴀɴɢᴇ ʀᴇQᴜᴇꜱᴛ: ${newPrefix} (${setGlobal ? 'ɢʟᴏʙᴀʟ' : 'ɢʀᴏᴜᴘ'}) ʙʏ ${event.senderID}`);
+    if (setGlobal) {
+      global.GoatBot.config.prefix = newPrefix;
+      fs.writeFileSync(global.client.dirConfig, JSON.stringify(global.GoatBot.config, null, 2));
+      return message.reply(getLang("successGlobal", newPrefix));
+    } else {
+      // কী-টি সহজ করে দেওয়া হয়েছে যাতে কোর হ্যান্ডলার দ্রুত চিনতে পারে
+      await threadsData.set(event.threadID, newPrefix, "data.prefix");
+      return message.reply(getLang("successThisThread", newPrefix));
+    }
+  },
 
-		return message.reply(confirmationMsg, (err, info) => {
-			if (err) return;
-			formSet.messageID = info.messageID;
-			global.GoatBot.onReaction.set(info.messageID, formSet);
-		});
-	},
+  onChat: async function({ event, message, getLang, usersData }) {
+    if (!event.body || event.body.toLowerCase() !== "prefix") return;
 
-	onReaction: async function ({ message, threadsData, event, Reaction, getLang }) {
-		const { author, newPrefix, setGlobal } = Reaction;
-		if (event.userID !== author) return;
+    const userName = await usersData.getName(event.senderID);
+    const botName = global.GoatBot.config.nickNameBot || "Bot";
+    const globalPrefix = global.GoatBot.config.prefix;
+    const threadPrefix = utils.getPrefix(event.threadID) || globalPrefix;
 
-		if (setGlobal) {
-			global.GoatBot.config.prefix = newPrefix;
-			fs.writeFileSync(global.client.dirConfig, JSON.stringify(global.GoatBot.config, null, 2));
-			console.log(`🌐 ɢʟᴏʙᴀʟ ᴘʀᴇꜰɪx ᴄʜᴀɴɢᴇᴅ ᴛᴏ: ${newPrefix} ʙʏ ${author}`);
-			return message.reply(getLang("successGlobal", newPrefix));
-		} else {
-			await threadsData.set(event.threadID, newPrefix, "data.prefix");
-			console.log(`🛸 ɢʀᴏᴜᴘ ᴘʀᴇꜰɪx ᴄʜᴀɴɢᴇᴅ ᴛᴏ: ${newPrefix} ɪɴ ᴛʜʀᴇᴀᴅ ${event.threadID} ʙʏ ${author}`);
-			return message.reply(getLang("successThisThread", newPrefix));
-		}
-	},
+    const mediaURLs = [
+      "https://i.imgur.com/F4UeGdJ.mp4",
+      "https://i.imgur.com/W06OhiM.mp4", 
+    ];
 
-	onChat: async function ({ event, message, getLang }) {
-		if (event.body && event.body.toLowerCase() === "prefix") {
-			const threadPrefix = utils.getPrefix(event.threadID);
-			console.log(`ℹ️ ᴘʀᴇꜰɪx ɪɴꜰᴏ ʀᴇQᴜᴇꜱᴛᴇᴅ ɪɴ ᴛʜʀᴇᴀᴅ ${event.threadID}`);
-			return () => message.reply(
-				getLang("myPrefix", global.GoatBot.config.prefix, threadPrefix)
-			);
-		}
-	}
+    // মিডিয়া ডাউনলোডার লজিক (আপনার আগের কোডের মতোই)
+    const cacheDir = path.join(__dirname, "cache");
+    if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir, { recursive: true });
+    const indexFile = path.join(cacheDir, "prefix_media_index.json");
+    let index = 0;
+    if (fs.existsSync(indexFile)) {
+      try { index = (JSON.parse(fs.readFileSync(indexFile, "utf8")).index + 1) % mediaURLs.length; } catch (e) {}
+    }
+    fs.writeFileSync(indexFile, JSON.stringify({ index }));
+
+    const mediaPath = path.join(cacheDir, `prefix_media_${index}.mp4`);
+    if (!fs.existsSync(mediaPath)) {
+        await downloadFile(mediaURLs[index], mediaPath);
+    }
+
+    return message.reply({
+      body: getLang("myPrefix", userName, globalPrefix, threadPrefix, botName),
+      attachment: fs.existsSync(mediaPath) ? [fs.createReadStream(mediaPath)] : []
+    });
+  }
 };
+
+function downloadFile(url, dest) {
+  return new Promise((resolve, reject) => {
+    const file = fs.createWriteStream(dest);
+    https.get(url, (res) => {
+      res.pipe(file);
+      file.on("finish", () => file.close(resolve));
+    }).on("error", reject);
+  });
+      }
