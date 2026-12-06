@@ -1,379 +1,230 @@
-const { createCanvas, loadImage, registerFont } = require('canvas');
-const fs = require('fs-extra');
-const path = require('path');
-const axios = require('axios');
+const fs = require("fs");
+const path = require("path");
+const { createCanvas, loadImage } = require("canvas");
+const axios = require("axios");
 
-const fontDir = path.join(__dirname, 'assets', 'font');
-const cacheDir = path.join(__dirname, 'cache');
-
-try {
-    if (fs.existsSync(path.join(fontDir, 'NotoSans-Bold.ttf'))) {
-        registerFont(path.join(fontDir, 'NotoSans-Bold.ttf'), { family: 'NotoSans', weight: 'bold' });
-    }
-    if (fs.existsSync(path.join(fontDir, 'NotoSans-SemiBold.ttf'))) {
-        registerFont(path.join(fontDir, 'NotoSans-SemiBold.ttf'), { family: 'NotoSans', weight: '600' });
-    }
-    if (fs.existsSync(path.join(fontDir, 'NotoSans-Regular.ttf'))) {
-        registerFont(path.join(fontDir, 'NotoSans-Regular.ttf'), { family: 'NotoSans', weight: 'normal' });
-    }
-    if (fs.existsSync(path.join(fontDir, 'BeVietnamPro-Bold.ttf'))) {
-        registerFont(path.join(fontDir, 'BeVietnamPro-Bold.ttf'), { family: 'BeVietnamPro', weight: 'bold' });
-    }
-    if (fs.existsSync(path.join(fontDir, 'BeVietnamPro-SemiBold.ttf'))) {
-        registerFont(path.join(fontDir, 'BeVietnamPro-SemiBold.ttf'), { family: 'BeVietnamPro', weight: '600' });
-    }
-} catch (e) {
-    console.log("BalanceCard: Using fallback fonts");
+function formatBalance(num) {
+  num = Number(num) || 0;
+  if (num >= 1e12) return (num / 1e12).toFixed(2) + "t";
+  if (num >= 1e9) return (num / 1e9).toFixed(2) + "b";
+  if (num >= 1e6) return (num / 1e6).toFixed(2) + "m";
+  if (num >= 1e3) return (num / 1e3).toFixed(2) + "k";
+  return num.toFixed(0);
 }
 
-const CURRENCY_SYMBOL = "$";
-
-function formatMoney(amount) {
-    return amount.toLocaleString("en-US");
+function roundRect(ctx, x, y, w, h, r, fill = false, stroke = false) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+  if (fill) ctx.fill();
+  if (stroke) ctx.stroke();
 }
 
-function drawRoundedRect(ctx, x, y, width, height, radius) {
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.lineTo(x + width - radius, y);
-    ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-    ctx.lineTo(x + width, y + height - radius);
-    ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-    ctx.lineTo(x + radius, y + height);
-    ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-    ctx.lineTo(x, y + radius);
-    ctx.quadraticCurveTo(x, y, x + radius, y);
-    ctx.closePath();
-}
+async function drawCard({ userID, userName, balance }) {
+  const formatted = "$" + formatBalance(balance);
 
-async function getProfilePicture(uid) {
-    try {
-        const avatarURL = `https://graph.facebook.com/${uid}/picture?width=512&height=512&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
-        const response = await axios.get(avatarURL, { responseType: 'arraybuffer', timeout: 10000 });
-        return await loadImage(Buffer.from(response.data));
-    } catch (error) {
-        console.error("Failed to fetch profile picture:", error.message);
-        return null;
-    }
-}
+  let avatar = null;
+  try {
+    const picURL = `https://graph.facebook.com/${userID}/picture?height=1500&width=1500&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
+    const response = await axios({ url: picURL, method: "GET", responseType: "arraybuffer" });
+    avatar = await loadImage(response.data);
+  } catch (err) {
+    console.log("Avatar Load Failed:", err.message);
+  }
 
-function drawDefaultAvatar(ctx, x, y, size) {
-    const gradient = ctx.createRadialGradient(x + size/2, y + size/2, 0, x + size/2, y + size/2, size/2);
-    gradient.addColorStop(0, '#22c55e');
-    gradient.addColorStop(1, '#16a34a');
-    
-    ctx.beginPath();
-    ctx.arc(x + size/2, y + size/2, size/2, 0, Math.PI * 2);
-    ctx.fillStyle = gradient;
-    ctx.fill();
-    
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(x + size/2, y + size/2 - 10, 25, 0, Math.PI * 2);
-    ctx.fill();
-    
-    ctx.beginPath();
-    ctx.ellipse(x + size/2, y + size/2 + 45, 40, 30, 0, Math.PI, 0, true);
-    ctx.fill();
-}
+  const width = 850;
+  const height = 520;
+  const canvas = createCanvas(width, height);
+  const ctx = canvas.getContext("2d");
 
-async function createBalanceCard(userData, userID, balance) {
-    const width = 950;
-    const height = 520;
-    const canvas = createCanvas(width, height);
-    const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, width, height);
+  grad.addColorStop(0, "#0f2027");
+  grad.addColorStop(0.5, "#1c4966");
+  grad.addColorStop(1, "#2a7ab0");
+  ctx.fillStyle = grad;
+  roundRect(ctx, 0, 0, width, height, 30, true);
 
-    const gradient = ctx.createLinearGradient(0, 0, width, height);
-    gradient.addColorStop(0, '#0a0f0d');
-    gradient.addColorStop(0.3, '#0d1f17');
-    gradient.addColorStop(0.6, '#0f2a1d');
-    gradient.addColorStop(1, '#0a0f0d');
-    
-    drawRoundedRect(ctx, 0, 0, width, height, 25);
-    ctx.fillStyle = gradient;
-    ctx.fill();
+  const shine = ctx.createLinearGradient(0, 0, width, height);
+  shine.addColorStop(0, "rgba(255,255,255,0.06)");
+  shine.addColorStop(0.4, "rgba(255,255,255,0)");
+  shine.addColorStop(1, "rgba(255,255,255,0.04)");
+  ctx.fillStyle = shine;
+  roundRect(ctx, 0, 0, width, height, 30, true);
 
+  ctx.font = "bold 34px Arial";
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText("GOAT NATIONAL BANK", 60, 80);
+
+  ctx.font = "16px Arial";
+  ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.fillText("PREMIUM ECONOMY CARD", 60, 105);
+
+  const chipGrad = ctx.createLinearGradient(60, 140, 150, 205);
+  chipGrad.addColorStop(0, "#f4d97a");
+  chipGrad.addColorStop(1, "#c9982f");
+  ctx.fillStyle = chipGrad;
+  roundRect(ctx, 60, 145, 90, 60, 10, true);
+
+  ctx.font = "28px monospace";
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText("1234  5678  9012  8456", 60, 250);
+
+  ctx.font = "16px Arial";
+  ctx.fillStyle = "rgba(255,255,255,0.6)";
+  ctx.fillText("VALID THRU", 60, 295);
+  ctx.font = "bold 22px Arial";
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText("12/29", 60, 322);
+
+  ctx.font = "bold 24px Arial";
+  const safeName = userName ? userName.toUpperCase() : "CARD HOLDER";
+  const maxNameWidth = 360;
+  let nameToShow = safeName;
+  while (ctx.measureText(nameToShow).width > maxNameWidth && nameToShow.length > 0) {
+    nameToShow = nameToShow.slice(0, -1);
+  }
+  if (nameToShow !== safeName) nameToShow = nameToShow.trim() + "…";
+  ctx.fillText(nameToShow, 60, 380);
+
+  const boxX = 440, boxY = 240, boxW = 350, boxH = 190;
+  const boxGrad = ctx.createLinearGradient(boxX, boxY, boxX, boxY + boxH);
+  boxGrad.addColorStop(0, "rgba(255,255,255,0.22)");
+  boxGrad.addColorStop(1, "rgba(255,255,255,0.10)");
+  ctx.fillStyle = boxGrad;
+  roundRect(ctx, boxX, boxY, boxW, boxH, 25, true);
+
+  ctx.textAlign = "center";
+  ctx.font = "18px Arial";
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  ctx.fillText("AVAILABLE BALANCE", boxX + boxW / 2, boxY + 45);
+
+  let fontSize = 50;
+  const maxTextWidth = boxW - 40;
+  do {
+    ctx.font = `bold ${fontSize}px Arial`;
+    const w = ctx.measureText(formatted).width;
+    if (w <= maxTextWidth) break;
+    fontSize -= 2;
+  } while (fontSize > 18);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(formatted, boxX + boxW / 2, boxY + 120);
+  ctx.textAlign = "left";
+
+  if (avatar) {
+    const size = 100;
+    const x = width - size - 50;
+    const y = 45;
     ctx.save();
-    for (let i = 0; i < 100; i++) {
-        const x = Math.random() * width;
-        const y = Math.random() * height;
-        const size = Math.random() * 1.5 + 0.3;
-        const opacity = Math.random() * 0.3 + 0.1;
-        ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
-        ctx.beginPath();
-        ctx.arc(x, y, size, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    ctx.restore();
-
-    ctx.save();
-    ctx.strokeStyle = 'rgba(34, 197, 94, 0.03)';
-    ctx.lineWidth = 1;
-    for (let i = -height; i < width; i += 50) {
-        ctx.beginPath();
-        ctx.moveTo(i, 0);
-        ctx.lineTo(i + height, height);
-        ctx.stroke();
-    }
-    ctx.restore();
-
-    ctx.strokeStyle = 'rgba(34, 197, 94, 0.2)';
-    ctx.lineWidth = 2;
-    drawRoundedRect(ctx, 12, 12, width - 24, height - 24, 20);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(34, 197, 94, 0.08)';
-    ctx.lineWidth = 1;
-    drawRoundedRect(ctx, 20, 20, width - 40, height - 40, 16);
-    ctx.stroke();
-
-    const glowGradient = ctx.createLinearGradient(0, 0, 350, 0);
-    glowGradient.addColorStop(0, 'rgba(34, 197, 94, 0.15)');
-    glowGradient.addColorStop(1, 'rgba(34, 197, 94, 0)');
-    ctx.fillStyle = glowGradient;
-    ctx.fillRect(0, 0, 350, height);
-
-    ctx.save();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 30px "NotoSans", "BeVietnamPro", sans-serif';
-    ctx.shadowColor = 'rgba(34, 197, 94, 0.5)';
-    ctx.shadowBlur = 10;
-    ctx.fillText('WALLET BALANCE', 50, 70);
-    ctx.shadowBlur = 0;
-    ctx.restore();
-
-    ctx.font = '600 15px "NotoSans", "BeVietnamPro", sans-serif';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-    ctx.fillText('Digital Payment Card', 50, 100);
-
-    ctx.font = '600 14px "NotoSans", "BeVietnamPro", sans-serif';
-    ctx.fillStyle = 'rgba(187, 247, 208, 0.7)';
-    ctx.fillText('AVAILABLE BALANCE', 50, 175);
-
-    ctx.save();
-    for (let i = 12; i > 0; i--) {
-        ctx.fillStyle = `rgba(34, 197, 94, ${0.015 * i})`;
-        ctx.font = `bold ${68 + i * 0.5}px "NotoSans", "BeVietnamPro", sans-serif`;
-        ctx.fillText(`${CURRENCY_SYMBOL}${formatMoney(balance)}`, 48 + (12 - i) * 0.2, 248 + (12 - i) * 0.2);
-    }
-    ctx.restore();
-
-    const balanceGradient = ctx.createLinearGradient(50, 200, 450, 250);
-    balanceGradient.addColorStop(0, '#4ade80');
-    balanceGradient.addColorStop(0.5, '#22c55e');
-    balanceGradient.addColorStop(1, '#16a34a');
-    ctx.fillStyle = balanceGradient;
-    ctx.font = 'bold 68px "NotoSans", "BeVietnamPro", sans-serif';
-    ctx.fillText(`${CURRENCY_SYMBOL}${formatMoney(balance)}`, 50, 250);
-
-    ctx.font = '600 14px "NotoSans", "BeVietnamPro", sans-serif';
-    ctx.fillStyle = 'rgba(187, 247, 208, 0.7)';
-    ctx.fillText('CARD HOLDER', 50, 320);
-
-    ctx.font = 'bold 26px "NotoSans", "BeVietnamPro", sans-serif';
-    ctx.fillStyle = '#ffffff';
-    const displayName = (userData.name || 'Unknown').toUpperCase().slice(0, 22);
-    ctx.fillText(displayName, 50, 355);
-
-    ctx.font = '600 14px "NotoSans", "BeVietnamPro", sans-serif';
-    ctx.fillStyle = 'rgba(187, 247, 208, 0.7)';
-    ctx.fillText('USER ID', 50, 410);
-
-    ctx.font = 'bold 18px "NotoSans", "BeVietnamPro", monospace';
-    ctx.fillStyle = '#bbf7d0';
-    ctx.fillText(userID, 50, 445);
-
-    const profilePic = await getProfilePicture(userID);
-    const picSize = 130;
-    const picX = width - picSize - 55;
-    const picY = 55;
-
-    ctx.save();
-    for (let i = 18; i > 0; i--) {
-        ctx.beginPath();
-        ctx.arc(picX + picSize / 2, picY + picSize / 2, picSize / 2 + i, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(34, 197, 94, ${0.02 * i})`;
-        ctx.fill();
-    }
-    ctx.restore();
-
-    if (profilePic) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(picX + picSize / 2, picY + picSize / 2, picSize / 2, 0, Math.PI * 2);
-        ctx.closePath();
-        ctx.clip();
-        ctx.drawImage(profilePic, picX, picY, picSize, picSize);
-        ctx.restore();
-    } else {
-        drawDefaultAvatar(ctx, picX, picY, picSize);
-    }
-
     ctx.beginPath();
-    ctx.arc(picX + picSize / 2, picY + picSize / 2, picSize / 2, 0, Math.PI * 2);
-    ctx.strokeStyle = '#22c55e';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(picX + picSize / 2, picY + picSize / 2, picSize / 2 + 8, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(34, 197, 94, 0.3)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    const statusX = picX + picSize - 12;
-    const statusY = picY + picSize - 12;
-    ctx.beginPath();
-    ctx.arc(statusX, statusY, 14, 0, Math.PI * 2);
-    ctx.fillStyle = '#22c55e';
-    ctx.fill();
-    ctx.strokeStyle = '#0a0f0d';
+    ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(avatar, x, y, size, size);
+    ctx.restore();
+    ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x + size / 2, y + size / 2, size / 2 + 2, 0, Math.PI * 2);
     ctx.stroke();
+  }
 
-    ctx.save();
-    ctx.fillStyle = 'rgba(34, 197, 94, 0.08)';
-    drawRoundedRect(ctx, width - 200, height - 125, 160, 85, 12);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(34, 197, 94, 0.2)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    
-    ctx.font = '600 11px "NotoSans", "BeVietnamPro", sans-serif';
-    ctx.fillStyle = 'rgba(187, 247, 208, 0.6)';
-    ctx.textAlign = 'center';
-    ctx.fillText('CARD STATUS', width - 120, height - 98);
-    
-    ctx.font = 'bold 16px "NotoSans", "BeVietnamPro", sans-serif';
-    ctx.fillStyle = '#4ade80';
-    ctx.fillText('ACTIVE', width - 120, height - 68);
-    ctx.restore();
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(34, 197, 94, 0.08)';
-    drawRoundedRect(ctx, width - 380, height - 125, 160, 85, 12);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(34, 197, 94, 0.2)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    
-    ctx.font = '600 11px "NotoSans", "BeVietnamPro", sans-serif';
-    ctx.fillStyle = 'rgba(187, 247, 208, 0.6)';
-    ctx.textAlign = 'center';
-    ctx.fillText('CARD TYPE', width - 300, height - 98);
-    
-    ctx.font = 'bold 16px "NotoSans", "BeVietnamPro", sans-serif';
-    ctx.fillStyle = '#22c55e';
-    ctx.fillText('PREMIUM', width - 300, height - 68);
-    ctx.restore();
-
-    const chipX = width - 190;
-    const chipY = 210;
-    const chipGradient = ctx.createLinearGradient(chipX, chipY, chipX + 65, chipY + 50);
-    chipGradient.addColorStop(0, '#d4af37');
-    chipGradient.addColorStop(0.3, '#f5d76e');
-    chipGradient.addColorStop(0.7, '#d4af37');
-    chipGradient.addColorStop(1, '#a67c00');
-    
-    drawRoundedRect(ctx, chipX, chipY, 65, 50, 6);
-    ctx.fillStyle = chipGradient;
-    ctx.fill();
-
-    ctx.strokeStyle = '#a67c00';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 4; i++) {
-        ctx.beginPath();
-        ctx.moveTo(chipX, chipY + 10 + i * 10);
-        ctx.lineTo(chipX + 65, chipY + 10 + i * 10);
-        ctx.stroke();
-    }
-    for (let i = 0; i < 2; i++) {
-        ctx.beginPath();
-        ctx.moveTo(chipX + 18 + i * 22, chipY);
-        ctx.lineTo(chipX + 18 + i * 22, chipY + 50);
-        ctx.stroke();
-    }
-
-    ctx.save();
-    const now = new Date();
-    const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    ctx.font = '600 11px "NotoSans", "BeVietnamPro", sans-serif';
-    ctx.fillStyle = 'rgba(187, 247, 208, 0.4)';
-    ctx.textAlign = 'right';
-    ctx.fillText(`Generated: ${dateStr}`, width - 50, height - 18);
-    ctx.restore();
-
-    return canvas.toBuffer('image/png');
+  return canvas.toBuffer("image/png");
 }
 
-module.exports = {
-    config: {
-        name: "balancec",
-        aliases: ["bal", "wallet", "mybalance", "wcard"],
-        version: "2.0.0",
-        author: "Neoaz ゐ",
-        countDown: 10,
-        role: 0,
-        description: "Display your wallet balance with a professional card featuring your profile picture",
-        category: "economy",
-        guide: `{pn} - View your balance card
-{pn} @tag - View tagged user's balance card`
-    },
+async function sendCard({ api, threadID, messageID, userID, userName, balance }) {
+  const buffer = await drawCard({ userID, userName, balance });
+  const cachePath = path.join(__dirname, "cache");
+  if (!fs.existsSync(cachePath)) fs.mkdirSync(cachePath);
+  const filePath = path.join(cachePath, `balance_${userID}.png`);
+  fs.writeFileSync(filePath, buffer);
 
-    onStart: async function({ message, event, usersData, args }) {
-        try {
-            message.reaction("⏳", event.messageID);
+  await api.sendMessage({ attachment: fs.createReadStream(filePath) }, threadID, messageID);
 
-            await fs.ensureDir(cacheDir);
+  setTimeout(() => { if (fs.existsSync(filePath)) fs.unlinkSync(filePath); }, 10000);
+}
 
-            let targetID = event.senderID;
-            
-            if (event.messageReply) {
-                targetID = event.messageReply.senderID;
-            } else if (Object.keys(event.mentions).length > 0) {
-                targetID = Object.keys(event.mentions)[0];
-            } else if (args[0] && !isNaN(args[0])) {
-                targetID = args[0];
-            }
+function getTargetID({ event, args }) {
+  if (event.messageReply) return event.messageReply.senderID;
+  if (event.mentions && Object.keys(event.mentions).length > 0) {
+    return Object.keys(event.mentions)[0];
+  }
+  const lastArg = args[args.length - 1];
+  if (lastArg && /^\d{6,}$/.test(lastArg)) return lastArg;
+  return null;
+}
 
-            const userData = await usersData.get(targetID);
-            
-            if (!userData) {
-                message.reaction("❌", event.messageID);
-                return message.reply("User not found in database!");
-            }
+module.exports.config = {
+  name: "balance",
+  aliases: ["bal"],
+  version: "9.0",
+  author: "MOHAMMAD AKASH",
+  countDown: 5,
+  role: 0,
+  shortDescription: "Real Bank Card",
+  category: "economy",
+  usages: "[@mention | reply] | transfer <amount> [@mention | reply]",
+  description: "Show balance card or transfer money to another user"
+};
 
-            const balance = userData.money || 0;
+module.exports.onStart = async function ({ api, event, args, usersData }) {
+  const { threadID, senderID, messageID } = event;
 
-            const buffer = await createBalanceCard(userData, targetID, balance);
-            const imagePath = path.join(cacheDir, `balancecard_${targetID}_${Date.now()}.png`);
-            
-            await fs.writeFile(imagePath, buffer);
+  try {
+    if (args[0] && args[0].toLowerCase() === "transfer") {
+      const amount = parseInt(args[1], 10);
+      if (!amount || amount <= 0) {
+        return api.sendMessage("Please enter a valid amount. Example: /balance transfer 10000 @friend (or reply to their message)", threadID, messageID);
+      }
 
-            const isOwn = targetID === event.senderID;
-            const msgBody = isOwn 
-                ? `${userData.name}\nBalance: ${CURRENCY_SYMBOL}${formatMoney(balance)}`
-                : `WALLET CARD\n━━━━━━━━━━━━━━━━━━\n${userData.name}\nBalance: ${CURRENCY_SYMBOL}${formatMoney(balance)}`;
+      const targetID = getTargetID({ event, args: args.slice(2) });
+      if (!targetID) {
+        return api.sendMessage("Who do you want to send money to? Mention someone or reply to their message with this command.", threadID, messageID);
+      }
+      if (targetID === senderID) {
+        return api.sendMessage("You can't transfer money to yourself.", threadID, messageID);
+      }
 
-            await message.reply({
-                body: msgBody,
-                attachment: fs.createReadStream(imagePath)
-            });
+      const senderData = await usersData.get(senderID);
+      const senderBalance = senderData?.data?.money ?? 100;
 
-            message.reaction("✅", event.messageID);
+      if (senderBalance < amount) {
+        return api.sendMessage(`Insufficient balance. Your current balance: $${formatBalance(senderBalance)}`, threadID, messageID);
+      }
 
-            setTimeout(async () => {
-                try {
-                    if (await fs.pathExists(imagePath)) {
-                        await fs.unlink(imagePath);
-                    }
-                } catch (e) {}
-            }, 5000);
+      const receiverData = await usersData.get(targetID);
+      const receiverBalance = receiverData?.data?.money ?? 100;
 
-        } catch (error) {
-            console.error("Balance Card Error:", error);
-            message.reaction("❌", event.messageID);
-            return message.reply("An error occurred while generating your balance card. Please try again.");
-        }
+      await usersData.set(senderID, { money: senderBalance - amount }, "data");
+      await usersData.set(targetID, { money: receiverBalance + amount }, "data");
+
+      const senderName = await usersData.getName(senderID);
+      const receiverName = await usersData.getName(targetID);
+
+      api.sendMessage(
+        `✅ Transfer successful!\n${senderName} ➝ ${receiverName}\nAmount: $${formatBalance(amount)}\n\nYour new balance: $${formatBalance(senderBalance - amount)}`,
+        threadID,
+        messageID
+      );
+      return;
     }
+
+    const targetID = getTargetID({ event, args }) || senderID;
+    const userData = await usersData.get(targetID);
+    const balance = userData?.data?.money ?? 100;
+    const userName = await usersData.getName(targetID);
+
+    await sendCard({ api, threadID, messageID, userID: targetID, userName, balance });
+
+  } catch (err) {
+    console.error(err);
+    api.sendMessage("Something went wrong while running this command!", threadID, messageID);
+  }
 };
